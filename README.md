@@ -28,6 +28,11 @@ While the consent screen is in *Testing* mode only listed test users can sign in
 tokens after 7 days. Opening the app to other creators requires Google's OAuth verification, because both
 scopes are classed as sensitive, plus a YouTube API compliance audit if you need more than the default quota.
 
+For your own channel, avoid the weekly expiry by clicking **Publish app** on the consent screen (Audience) to move it
+to *In production*. Google then shows an "unverified app" warning at sign-in (choose Advanced, then continue), but
+access no longer expires after 7 days. If access does expire or is revoked, the dashboard shows a **Reconnect
+channel** button.
+
 ## How it works
 
 | Step | What happens |

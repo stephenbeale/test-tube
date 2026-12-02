@@ -26,7 +26,7 @@ export function Header({ channel }: { channel: Channel }) {
           <Logo />
         </Link>
         <span className="min-w-0 flex-1 truncate text-sm text-muted">{channel.title}</span>
-        {!channel.isDemo && <SyncButton />}
+        {!channel.isDemo && !channel.needsReconnect && <SyncButton />}
         <form action={signOut}>
           <button className="text-sm text-muted hover:text-ink">{channel.isDemo ? "Exit demo" : "Sign out"}</button>
         </form>

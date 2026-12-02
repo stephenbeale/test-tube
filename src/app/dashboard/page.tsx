@@ -16,7 +16,14 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
     <>
       <Header channel={channel} />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
-        {channel.lastSyncError && (
+        {channel.needsReconnect ? (
+          <div role="alert" className="mb-6 flex flex-wrap items-center gap-3 rounded-md border border-bad/40 bg-surface px-3 py-2 text-sm">
+            <span className="flex-1">YouTube access has expired, so Test Tube can&apos;t sync. Your history is kept; reconnect to carry on.</span>
+            <a href="/api/auth/google" className="rounded-md bg-ink px-3 py-1.5 font-medium text-surface hover:opacity-90">
+              Reconnect channel
+            </a>
+          </div>
+        ) : channel.lastSyncError && (
           <p role="alert" className="mb-6 rounded-md border border-bad/40 bg-surface px-3 py-2 text-sm">
             Last sync failed: {channel.lastSyncError}
           </p>

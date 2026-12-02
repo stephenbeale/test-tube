@@ -13,6 +13,8 @@ export type Channel = {
   reachMetrics: boolean | null;
   lastSyncedAt: string | null;
   lastSyncError: string | null;
+  /** Google access was lost; the creator has to sign in again. */
+  needsReconnect: boolean;
 };
 
 export async function createSession(userId: string) {
@@ -47,7 +49,7 @@ export async function requireChannel(): Promise<Channel> {
   if (!userId) redirect("/");
   const c = await db();
   const r = await c.execute({
-    sql: "SELECT id, title, is_demo, reach_metrics, last_synced_at, last_sync_error FROM channels WHERE user_id = ? LIMIT 1",
+    sql: "SELECT id, title, is_demo, reach_metrics, last_synced_at, last_sync_error, refresh_token_enc IS NULL AS no_token FROM channels WHERE user_id = ? LIMIT 1",
     args: [userId],
   });
   const row = r.rows[0];
@@ -59,5 +61,6 @@ export async function requireChannel(): Promise<Channel> {
     reachMetrics: row.reach_metrics == null ? null : Number(row.reach_metrics) === 1,
     lastSyncedAt: row.last_synced_at as string | null,
     lastSyncError: row.last_sync_error as string | null,
+    needsReconnect: Number(row.is_demo) !== 1 && Number(row.no_token) === 1,
   };
 }

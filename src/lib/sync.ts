@@ -11,12 +11,25 @@ const MAX_METRIC_VIDEOS = 40; // videos whose daily analytics are pulled per syn
 const METRIC_DAYS = 90;
 const DATA_LAG_DAYS = 2; // Analytics for the last couple of days is incomplete
 
+export const RECONNECT = "YouTube access has expired. Reconnect your channel to keep syncing.";
+
 async function accessToken(channelId: string): Promise<string> {
   const c = await db();
   const row = (await c.execute({ sql: "SELECT access_token_enc, refresh_token_enc, token_expires_at FROM channels WHERE id = ?", args: [channelId] })).rows[0];
-  if (!row?.refresh_token_enc) throw new Error("Channel has no refresh token. Reconnect YouTube.");
+  if (!row?.refresh_token_enc) throw new Error(RECONNECT);
   if (row.access_token_enc && Number(row.token_expires_at) > Date.now() + 60_000) return decrypt(String(row.access_token_enc));
-  const t = await refreshAccessToken(decrypt(String(row.refresh_token_enc)));
+  let t;
+  try {
+    t = await refreshAccessToken(decrypt(String(row.refresh_token_enc)));
+  } catch (e) {
+    // Google has expired or revoked our access (e.g. weekly expiry while the OAuth app is in Testing).
+    // Drop the dead tokens so the dashboard asks the creator to reconnect.
+    if (e instanceof Error && e.message.includes("invalid_grant")) {
+      await c.execute({ sql: "UPDATE channels SET access_token_enc = NULL, refresh_token_enc = NULL WHERE id = ?", args: [channelId] });
+      throw new Error(RECONNECT);
+    }
+    throw e;
+  }
   await c.execute({
     sql: "UPDATE channels SET access_token_enc = ?, token_expires_at = ? WHERE id = ?",
     args: [encrypt(t.access_token), Date.now() + t.expires_in * 1000, channelId],
